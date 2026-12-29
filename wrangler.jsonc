@@ -4,9 +4,9 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public" },
-  // El id sale al crear la base de datos (ver README)
+  // El id es el de la base de datos en Cloudflare (ver README)
   "d1_databases": [
-    { "binding": "DB", "database_name": "radio", "database_id": "PENDIENTE", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "radio", "database_id": "244628e9-495b-4b24-bf6e-03e1a3902ddf", "migrations_dir": "migrations" }
   ],
   // El nombre de la emisora y demás variables se ponen en el panel de Cloudflare (ver README):
   // con esto, publicar no las borra
