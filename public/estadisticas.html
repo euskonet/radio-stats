@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radio</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <script src="/estadisticas.js" type="module"></script>
+</head>
+<body>
+  <div class="pagina">
+    <div class="arriba">
+      <a href="/" data-t="datos.volver"></a>
+      <nav class="lenguas"></nav>
+    </div>
+    <header class="cabecera">
+      <div>
+        <h1 data-t="datos.titulo"></h1>
+        <p class="suave" id="aviso" role="status" data-t="cargando"></p>
+      </div>
+      <div class="periodos" role="group">
+        <button data-periodo="hoy" data-t="datos.hoy"></button>
+        <button data-periodo="semana" data-t="datos.semana"></button>
+        <button data-periodo="mes" data-t="datos.mes"></button>
+        <button data-periodo="todo" data-t="datos.todo"></button>
+      </div>
+    </header>
+    <main id="contenido" class="contenido" hidden></main>
+    <footer class="pie"><span data-t="noOficial"></span> <span data-t="datos.pie"></span></footer>
+  </div>
+</body>
+</html>

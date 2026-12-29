@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Radio</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <script src="/revisar.js" type="module"></script>
+</head>
+<body>
+  <div class="pagina">
+    <nav class="lenguas"></nav>
+    <header>
+      <h1 data-t="revisar.pagina"></h1>
+      <p class="suave"><span data-t="revisar.ayuda"></span> <span id="codigos"></span></p>
+    </header>
+    <form id="buscar">
+      <label><span data-t="revisar.clave"></span><input type="password" name="clave" autocomplete="current-password" required></label>
+      <label><span data-t="revisar.buscar"></span><input type="search" name="q"></label>
+      <button class="principal" data-t="revisar.mostrar"></button>
+    </form>
+    <p id="aviso" role="status"></p>
+    <main id="lista"></main>
+  </div>
+</body>
+</html>
