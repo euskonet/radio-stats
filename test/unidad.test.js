@@ -4,7 +4,7 @@ import { fechaLocal, leerCaptura } from '../src/capturas.js';
 import { agrupar, desdeFecha, esDia } from '../src/estadisticas.js';
 import { detectarIdioma } from '../src/idioma.js';
 import { TEXTOS } from '../public/textos.js';
-import { artistaPrincipal, limpiarDiscografica, norm, parecido } from '../src/textos.js';
+import { artistaPrincipal, limpiarDiscografica, mismoArtista, norm, parecido } from '../src/textos.js';
 
 test('las colaboraciones no cambian la clave de una canción', () => {
   assert.equal(norm('Zer Izan (feat. X & Y)'), norm('Zer izan'));
@@ -14,9 +14,11 @@ test('las colaboraciones no cambian la clave de una canción', () => {
   assert.equal(artistaPrincipal('Daft Punk'), 'Daft Punk');
   assert.ok(parecido('Berri Txarrak', 'Berri Txarak') > 0.8);
   assert.ok(parecido('Huntza', 'Gatibu') < 0.3);
+  assert.ok(mismoArtista('JADE & Lara Raj', 'JADE'));
+  assert.equal(mismoArtista('Huntza', 'Zu'), false);
 });
 
-test('discográfica a partir del copyright de iTunes', () => {
+test('discográfica sin copyright ni distribuidora', () => {
   const casos = {
     '℗ 2020 Panda Artist / Oso Polita distributed by Altafonte': 'Panda Artist / Oso Polita',
     '℗ 2020 BULEGO': 'BULEGO',

@@ -15,7 +15,7 @@ canciones y se las envía por la API.
 
 - Las capturas seguidas de una canción (a menos de 10 minutos) cuentan como una sola emisión.
 - Cada canción se guarda una vez. Cada 10 minutos se buscan los datos que faltan, primero de las que
-  más suenan: la discográfica en iTunes y el idioma por la letra, en LRCLIB. Si no aparecen, se
+  más suenan: la discográfica en Deezer y el idioma por la letra, en LRCLIB. Si no aparecen, se
   reintenta al día, a la semana y luego cada mes.
 - Las estadísticas calculadas se guardan entre 5 minutos y 6 horas, según el periodo, para no gastar
   el cupo gratuito de lecturas.
@@ -44,7 +44,6 @@ Son variables del Worker, en el panel de Cloudflare (en local, en `.dev.vars`). 
 |---|---|---|
 | `RADIO_NOMBRE` | Nombre de la emisora, tal como sale en la web | `Radio` |
 | `ZONA_HORARIA` | Zona horaria con la que se cuentan los días y las horas | `Europe/Madrid` |
-| `PAIS_ITUNES` | Tienda de iTunes en la que se buscan las discográficas | `ES` |
 | `API_TOKEN` | Clave de la API. **Secreto**, obligatorio para recibir canciones | |
 
 Los textos de cada idioma están en `public/textos.js`; para añadir otro idioma basta con otra entrada

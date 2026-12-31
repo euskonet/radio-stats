@@ -152,6 +152,6 @@ export default {
   },
 
   async scheduled(evento, env, ctx) {
-    ctx.waitUntil(completar(env.DB, ajustes(env)));
+    ctx.waitUntil(completar(env.DB));
   },
 };

@@ -1,12 +1,14 @@
-// Completar la discográfica (iTunes) y el idioma (letra en LRCLIB) de las canciones.
+// Completar la discográfica (Deezer) y el idioma (letra en LRCLIB) de las canciones.
 import { detectarIdioma } from './idioma.js';
-import { limpiarDiscografica, parecido } from './textos.js';
+import { artistaPrincipal, limpiarDiscografica, mismoArtista, parecido } from './textos.js';
 
 const HORA = 3_600_000;
 const DIA = 24 * HORA;
 const ESPERAS = [DIA, 7 * DIA, 30 * DIA]; // si no aparece: al día, a la semana y luego cada mes
 const ESPERA_FALLO = 6 * HORA;            // si falla el servicio no cuenta como intento
-const POR_VEZ = 3;
+// Canciones por vez. El plan gratuito admite 50 consultas a D1 y 50 peticiones en cada ejecución, y poca
+// CPU: las respuestas de LRCLIB son grandes.
+const POR_VEZ = { discografica: 8, idioma: 3 };
 const CAMPOS = ['discografica', 'idioma'];
 
 async function json(url) {
@@ -18,13 +20,18 @@ async function json(url) {
   return r.json();
 }
 
-export async function buscarDiscografica({ titulo, artista }, pais) {
-  const itunes = (ruta, params) => json(`https://itunes.apple.com/${ruta}?${new URLSearchParams({ country: pais, ...params })}`);
-  const { results } = await itunes('search', { term: `${artista} ${titulo}`, entity: 'song', limit: 10 });
-  const cancion = results.find((r) => parecido(artista, r.artistName) > 0.6 && parecido(titulo, r.trackName) > 0.7);
+async function deezer(ruta) {
+  const datos = await json(`https://api.deezer.com/${ruta}`);
+  if (datos.error) throw new Error(`Deezer: ${datos.error.message}`); // los errores llegan con HTTP 200
+  return datos;
+}
+
+export async function buscarDiscografica({ titulo, artista }) {
+  const { data } = await deezer(`search?${new URLSearchParams({ q: `${artistaPrincipal(artista)} ${titulo}`, limit: 10 })}`);
+  const cancion = data.find((r) => mismoArtista(artista, r.artist.name)
+    && Math.max(parecido(titulo, r.title), parecido(titulo, r.title_short)) > 0.7);
   if (!cancion) return null;
-  const disco = await itunes('lookup', { id: cancion.collectionId });
-  return limpiarDiscografica(disco.results[0]?.copyright);
+  return limpiarDiscografica((await deezer(`album/${cancion.album.id}`)).label);
 }
 
 export async function buscarIdioma({ titulo, artista }) {
@@ -56,13 +63,13 @@ export async function apuntarBusqueda(db, id, campo, valor) {
   return true;
 }
 
-export async function completar(db, { pais }) {
+export async function completar(db) {
   const buscadores = { discografica: buscarDiscografica, idioma: buscarIdioma };
   for (const [campo, buscar] of Object.entries(buscadores)) {
-    for (const cancion of await pendientes(db, campo, POR_VEZ)) {
+    for (const cancion of await pendientes(db, campo, POR_VEZ[campo])) {
       let valor;
       try {
-        valor = await buscar(cancion, pais);
+        valor = await buscar(cancion);
       } catch (e) {
         console.warn(`No se pudo buscar ${campo}: ${e.message}`);
         await db.prepare(`UPDATE canciones SET ${campo}_proximo = ? WHERE id = ?`)

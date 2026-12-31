@@ -38,8 +38,13 @@ export function parecido(a, b) {
   return (2 * comunes) / (a.length + b.length - 2);
 }
 
+/** Si el artista encontrado es el buscado o uno de los que firman: «JADE & Lara Raj» y «JADE». */
+export function mismoArtista(buscado, encontrado) {
+  return parecido(buscado, encontrado) > 0.6 || ` ${norm(buscado)} `.includes(` ${norm(encontrado)} `);
+}
+
 /**
- * Discográfica a partir del copyright de iTunes:
+ * Nombre de la discográfica sin copyright, distribuidora ni forma jurídica:
  * «℗ 2020 Panda Artist / Oso Polita distributed by Altafonte» -> «Panda Artist / Oso Polita»
  */
 export function limpiarDiscografica(copyright) {
