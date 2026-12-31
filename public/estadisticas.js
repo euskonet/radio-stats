@@ -2,9 +2,11 @@ import { dia, hora, numero, pedir, radio, t, traducir } from './comun.js';
 
 const d = t.datos;
 const VISIBLES = 10;
+const ES_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const botones = [...document.querySelectorAll('[data-periodo]')];
 const aviso = document.getElementById('aviso');
 const contenido = document.getElementById('contenido');
+const selectorDia = document.getElementById('dia');
 
 function el(etiqueta, props = {}, ...hijos) {
   const e = Object.assign(document.createElement(etiqueta), props);
@@ -64,6 +66,17 @@ function horas(porHora) {
         el('tbody', {}, ...porHora.map((n, h) => el('tr', {}, el('td', { textContent: franja(h) }), el('td', { textContent: numero(n) })))))));
 }
 
+function porOrden({ lista, zona }) {
+  const hora = new Intl.DateTimeFormat(t.formato, { hour: '2-digit', minute: '2-digit', timeZone: zona });
+  const celdas = (etiqueta, ...textos) => el('tr', {}, ...textos.map((textContent) => el(etiqueta, { textContent })));
+  const tabla = el('div', { className: 'lista', tabIndex: 0 }, el('table', {},
+    el('thead', {}, celdas('th', d.hora, d.cancion, d.artista)),
+    el('tbody', {}, ...lista.map((e) => celdas('td', hora.format(new Date(e.inicio)), e.titulo, e.artista)))));
+  tabla.setAttribute('role', 'region');
+  tabla.setAttribute('aria-label', d.orden);
+  return el('section', { className: 'panel' }, el('h2', { textContent: d.orden }), tabla);
+}
+
 function cifra(n, texto) {
   return el('div', {}, el('strong', { textContent: numero(n) }), el('span', { className: 'suave', textContent: texto }));
 }
@@ -74,6 +87,7 @@ function pintar(datos) {
   contenido.replaceChildren(
     el('div', { className: 'cifras' }, cifra(total, d.cifras.emisiones), cifra(datos.canciones.distintos, d.cifras.canciones),
       cifra(datos.artistas.distintos, d.cifras.artistas)),
+    ...(datos.lista ? [porOrden(datos)] : []),
     el('div', { className: 'rejilla' },
       barras(d.artistas, datos.artistas, total),
       barras(d.canciones, datos.canciones, total),
@@ -84,20 +98,26 @@ function pintar(datos) {
 }
 
 let ultimaPeticion = 0;
-async function cargar(periodo) {
+/** «que» es un periodo o un día «AAAA-MM-DD». */
+async function cargar(que) {
   const peticion = ++ultimaPeticion;
-  botones.forEach((b) => b.setAttribute('aria-pressed', b.dataset.periodo === periodo));
+  botones.forEach((b) => b.setAttribute('aria-pressed', b.dataset.periodo === que));
+  const esDia = ES_DIA.test(que);
+  selectorDia.value = esDia ? que : '';
+  selectorDia.parentElement.classList.toggle('elegido', esDia);
   aviso.textContent = t.cargando;
   try {
-    const datos = await pedir(`/api/estadisticas?periodo=${periodo}`);
+    const datos = await pedir(`/api/estadisticas?${esDia ? 'dia' : 'periodo'}=${que}`);
     if (peticion !== ultimaPeticion) return; // ya se ha elegido otro periodo
+    selectorDia.min = datos.primero ?? '';
+    selectorDia.max = new Intl.DateTimeFormat('en-CA', { timeZone: datos.zona, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     contenido.hidden = !datos.emisiones;
     if (!datos.emisiones) {
       aviso.textContent = d.vacio;
       return;
     }
     pintar(datos);
-    const desde = periodo === 'hoy' ? d.hoy : d.desde(dia(datos.desde));
+    const desde = que === 'hoy' ? d.hoy : esDia ? dia(que) : d.desde(dia(datos.desde));
     aviso.textContent = `${desde} · ${d.actualizado(hora(new Date(datos.calculado)))}`;
   } catch {
     if (peticion !== ultimaPeticion) return;
@@ -108,9 +128,10 @@ async function cargar(periodo) {
 
 const deUrl = () => {
   const p = location.hash.slice(1);
-  return botones.some((b) => b.dataset.periodo === p) ? p : 'semana';
+  return botones.some((b) => b.dataset.periodo === p) || ES_DIA.test(p) ? p : 'semana';
 };
 botones.forEach((b) => { b.onclick = () => { location.hash = b.dataset.periodo; }; });
+selectorDia.onchange = () => { location.hash = selectorDia.value || 'semana'; };
 addEventListener('hashchange', () => cargar(deUrl()));
 traducir();
 document.title = d.pagina(radio);

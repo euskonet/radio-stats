@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fechaLocal, leerCaptura } from '../src/capturas.js';
-import { agrupar, desdeFecha } from '../src/estadisticas.js';
+import { agrupar, desdeFecha, esDia } from '../src/estadisticas.js';
 import { detectarIdioma } from '../src/idioma.js';
 import { TEXTOS } from '../public/textos.js';
 import { artistaPrincipal, limpiarDiscografica, norm, parecido } from '../src/textos.js';
@@ -63,4 +63,9 @@ test('los cuatro idiomas de la web tienen los mismos textos', () => {
   const forma = (o) => Object.entries(o).map(([k, v]) => (typeof v === 'object' && !Array.isArray(v) ? [k, forma(v)] : [k, typeof v])).sort();
   assert.deepEqual(Object.keys(TEXTOS), ['es', 'eu', 'en', 'fr']);
   for (const [idioma, textos] of Object.entries(TEXTOS)) assert.deepEqual(forma(textos), forma(TEXTOS.es), idioma);
+});
+
+test('días válidos', () => {
+  assert.ok(esDia('2026-12-31'));
+  for (const malo of ['2026-02-30', '2026-13-01', '31/12/2026', '2026-1-1', '']) assert.equal(esDia(malo), false);
 });

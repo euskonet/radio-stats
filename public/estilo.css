@@ -36,7 +36,10 @@ h1, h2, p { margin: 0; overflow-wrap: anywhere; }
 .pagina { max-width: 72rem; margin: auto; padding: clamp(1rem, 3vw, 2.5rem); display: grid; gap: 1.5rem; }
 .cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; }
 .cabecera h1 { font-size: 1.75rem; line-height: 1.2; }
-.periodos { display: flex; flex-wrap: wrap; gap: .25rem; }
+.periodos { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+label.dia { display: flex; align-items: center; flex: none; gap: .5rem; margin-left: .5rem; }
+.dia input { width: auto; }
+.dia.elegido input { background: var(--panel); color: var(--tinta); font-weight: 600; }
 button { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: .5rem; padding: .4rem .8rem; min-height: 2.5rem; cursor: pointer; }
 button:hover { background: var(--linea); }
 button[aria-pressed="true"], button.principal { background: var(--panel); border-color: var(--eje); font-weight: 600; }
@@ -68,6 +71,11 @@ details { margin-top: 1rem; font-size: .9rem; }
 summary { cursor: pointer; color: var(--tinta-2); }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: .4rem .5rem .4rem 0; border-bottom: 1px solid var(--linea); overflow-wrap: anywhere; }
+
+.lista { max-height: 26rem; overflow-y: auto; margin-top: .5rem; }
+.lista table { font-size: .925rem; }
+.lista th { position: sticky; top: 0; background: var(--panel); }
+.lista td:first-child { white-space: nowrap; padding-right: 1rem; }
 
 /* Revisar */
 form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }

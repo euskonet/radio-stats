@@ -37,39 +37,72 @@ export function agrupar(filas, gruposDe) {
   return { distintos: lista.length, conDatos, lista: lista.slice(0, MAXIMO) };
 }
 
-async function calcular(db, dias, zona) {
-  const desde = desdeFecha(dias, zona);
-  const [canciones, horas, primera] = (await db.batch([
+/** Estadísticas entre dos días, incluidos. Si es un solo día, también la lista de lo que sonó. */
+async function calcular(db, desde, hasta, zona) {
+  const consultas = [
     db.prepare(
       `SELECT c.titulo, c.artista, c.discografica, c.idioma, e.n FROM
-         (SELECT cancion_id, COUNT(*) AS n FROM emisiones WHERE fecha_local >= ? GROUP BY cancion_id) e
+         (SELECT cancion_id, COUNT(*) AS n FROM emisiones WHERE fecha_local BETWEEN ? AND ? GROUP BY cancion_id) e
        JOIN canciones c ON c.id = e.cancion_id ORDER BY e.n DESC, c.titulo`,
-    ).bind(desde),
-    db.prepare('SELECT hora_local AS hora, COUNT(*) AS n FROM emisiones WHERE fecha_local >= ? GROUP BY hora_local').bind(desde),
-    db.prepare('SELECT MIN(fecha_local) AS fecha FROM emisiones WHERE fecha_local >= ?').bind(desde),
-  ])).map((r) => r.results);
+    ).bind(desde, hasta),
+    db.prepare('SELECT hora_local AS hora, COUNT(*) AS n FROM emisiones WHERE fecha_local BETWEEN ? AND ? GROUP BY hora_local')
+      .bind(desde, hasta),
+    db.prepare('SELECT MIN(fecha_local) AS fecha FROM emisiones'),
+  ];
+  if (desde === hasta) {
+    consultas.push(db.prepare(
+      `SELECT e.inicio, c.titulo, c.artista FROM emisiones e JOIN canciones c ON c.id = e.cancion_id
+       WHERE e.fecha_local = ? ORDER BY e.inicio`,
+    ).bind(desde));
+  }
+  const [canciones, horas, [{ fecha: primero }], lista] = (await db.batch(consultas)).map((r) => r.results);
 
   const porHora = Array(24).fill(0);
   for (const h of horas) porHora[h.hora] = h.n;
   return {
-    desde: primera[0]?.fecha ?? null,
+    desde: primero > desde ? primero : desde,
+    primero, // primer día con datos
+    zona,
     emisiones: canciones.reduce((s, c) => s + c.n, 0),
     canciones: { distintos: canciones.length, lista: canciones.slice(0, MAXIMO).map(({ titulo, artista, n }) => ({ nombre: titulo, detalle: artista, n })) },
     artistas: agrupar(canciones, (c) => [artistaPrincipal(c.artista)]),
     discograficas: agrupar(canciones, (c) => (c.discografica ? [c.discografica] : [])),
     idiomas: agrupar(canciones, (c) => (c.idioma ? c.idioma.split(',') : [])),
     horas: porHora,
+    lista,
     calculado: new Date().toISOString(),
   };
 }
 
-export async function estadisticas(db, periodo, zona) {
-  const { dias, vale } = PERIODOS[periodo];
-  const guardado = await db.prepare('SELECT datos FROM cache WHERE clave = ? AND caduca > ?')
-    .bind(periodo, new Date().toISOString()).first();
+async function conCache(db, clave, vale, obtener) {
+  const ahora = new Date().toISOString();
+  const guardado = await db.prepare('SELECT datos FROM cache WHERE clave = ? AND caduca > ?').bind(clave, ahora).first();
   if (guardado) return JSON.parse(guardado.datos);
-  const datos = await calcular(db, dias, zona);
-  await db.prepare('INSERT OR REPLACE INTO cache (clave, datos, caduca) VALUES (?, ?, ?)')
-    .bind(periodo, JSON.stringify(datos), new Date(Date.now() + vale).toISOString()).run();
+  const datos = await obtener();
+  if (datos.emisiones) {
+    await db.batch([
+      db.prepare('DELETE FROM cache WHERE caduca <= ?').bind(ahora),
+      db.prepare('INSERT OR REPLACE INTO cache (clave, datos, caduca) VALUES (?, ?, ?)')
+        .bind(clave, JSON.stringify(datos), new Date(Date.now() + vale).toISOString()),
+    ]);
+  }
   return datos;
+}
+
+/** Un día «AAAA-MM-DD» que existe en el calendario. */
+export function esDia(texto) {
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(texto) ? new Date(`${texto}T00:00:00Z`) : new Date(NaN);
+  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().startsWith(texto);
+}
+
+export function estadisticasDia(db, dia, zona) {
+  const vale = dia === desdeFecha(1, zona) ? PERIODOS.hoy.vale : PERIODOS.mes.vale;
+  return conCache(db, `dia ${dia}`, vale, () => calcular(db, dia, dia, zona));
+}
+
+export function estadisticas(db, periodo, zona) {
+  const { dias, vale } = PERIODOS[periodo];
+  const hoy = desdeFecha(1, zona);
+  if (dias === 1) return estadisticasDia(db, hoy, zona);
+  return conCache(db, `periodo ${periodo}`, vale, () => calcular(db, desdeFecha(dias, zona), hoy, zona));
 }

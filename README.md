@@ -7,7 +7,7 @@ Es un Worker de Cloudflare con una base de datos D1. No escucha la radio: otro p
 canciones y se las envía por la API.
 
 - `/`: la canción de la última captura.
-- `/estadisticas`: hoy, 7 días, 30 días o todo.
+- `/estadisticas`: hoy, 7 días, 30 días, todo o un día concreto, con la lista de lo que sonó.
 - `/revisar`: poner o corregir a mano discográficas e idiomas (pide la clave). Lo puesto a mano no lo
   cambian las búsquedas.
 
@@ -72,7 +72,7 @@ Todo lo que no es público lleva la cabecera `Authorization: Bearer <API_TOKEN>`
 |---|---|
 | `GET /api/ajustes` | Pública. Nombre de la emisora |
 | `GET /api/ahora` | Pública. Última captura y últimas canciones |
-| `GET /api/estadisticas?periodo=hoy\|semana\|mes\|todo` | Pública |
+| `GET /api/estadisticas?periodo=hoy\|semana\|mes\|todo` | Pública. Con `dia=AAAA-MM-DD` en vez de `periodo`, un día concreto. Si es un solo día incluye la lista de lo que sonó |
 | `POST /api/capturas` | Recibe `{"capturas": [...]}`, hasta 8, con `ts` (hora ISO), `ok` (si se reconoció), `artist`, `title` y, si se saben, `album` y `label` (discográfica). Se pueden reenviar: las repetidas se ignoran |
 | `GET /api/pendientes?campo=discografica\|idioma` | Canciones a las que toca buscarles ese dato |
 | `POST /api/canciones` | `{"id", "discografica", "idioma"}`: resultado de una búsqueda (`null`: no encontrado). Con `"manual": true` es una corrección a mano |

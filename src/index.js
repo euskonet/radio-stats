@@ -1,7 +1,7 @@
 import { ajustes } from './ajustes.js';
 import { guardarCaptura, leerCaptura, MAX_CAPTURAS } from './capturas.js';
 import { apuntarBusqueda, completar, pendientes } from './completar.js';
-import { estadisticas, PERIODOS } from './estadisticas.js';
+import { esDia, estadisticas, estadisticasDia, PERIODOS } from './estadisticas.js';
 
 class ErrorPeticion extends Error {
   constructor(estado, mensaje) {
@@ -40,9 +40,15 @@ async function ahora({ env }) {
 }
 
 async function verEstadisticas({ env, url }) {
+  const { zona } = ajustes(env);
+  const dia = url.searchParams.get('dia');
+  if (dia !== null) {
+    if (!esDia(dia)) throw new ErrorPeticion(400, 'dia: con el formato AAAA-MM-DD');
+    return estadisticasDia(env.DB, dia, zona);
+  }
   const periodo = url.searchParams.get('periodo') ?? 'semana';
   if (!Object.hasOwn(PERIODOS, periodo)) throw new ErrorPeticion(400, 'Periodo desconocido');
-  return estadisticas(env.DB, periodo, ajustes(env).zona);
+  return estadisticas(env.DB, periodo, zona);
 }
 
 /** Recibe {capturas: [...]} (formato en el README). */
